@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  <title>🐉 Spiner For Mania · Player</title>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #060705;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
+      padding: 20px;
+      position: relative;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    .dragon-bg-container {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 0; overflow: hidden;
+    }
+
+    .dragon-walker {
+      position: absolute; font-size: 4.5rem; user-select: none;
+      animation: walkDragon linear infinite; opacity: 0.18;
+      filter: drop-shadow(0 0 20px #ff5500); transform: scaleX(-1);
+    }
+    .dragon-walker:nth-child(1) { animation-duration: 12s; top: 5%; left: -10%; }
+    .dragon-walker:nth-child(2) { animation-duration: 16s; top: 20%; left: -15%; font-size: 3.5rem; opacity: 0.13; }
+    .dragon-walker:nth-child(3) { animation-duration: 14s; top: 40%; left: -8%; font-size: 5rem; opacity: 0.16; }
+    .dragon-walker:nth-child(4) { animation-duration: 19s; top: 60%; left: -12%; font-size: 3rem; opacity: 0.12; }
+    .dragon-walker:nth-child(5) { animation-duration: 11s; top: 78%; left: -20%; font-size: 4rem; opacity: 0.14; }
+    .dragon-walker:nth-child(6) { animation-duration: 22s; top: 90%; left: -18%; font-size: 3.8rem; opacity: 0.1; }
+    .dragon-walker:nth-child(7) { animation-duration: 15s; top: 50%; left: -25%; font-size: 3.6rem; opacity: 0.12; }
+    .dragon-walker:nth-child(8) { animation-duration: 20s; top: 72%; left: -30%; font-size: 4.2rem; opacity: 0.1; }
+
+    @keyframes walkDragon {
+      0% { left: -15%; transform: scaleX(-1) translateY(0); }
+      50% { left: 115%; transform: scaleX(-1) translateY(5px); }
+      100% { left: -15%; transform: scaleX(-1) translateY(0); }
+    }
+
+    .login-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.95); z-index: 999;
+      display: flex; justify-content: center; align-items: center;
+    }
+    .login-overlay.hidden { display: none; }
+
+    .login-box {
+      background: rgba(20,20,15,0.95); border: 3px solid #e5b83c;
+      border-radius: 30px; padding: 35px 25px; max-width: 400px; width: 90%;
+      text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+    }
+    .login-box h2 { color: #f0d78c; font-size: 1.8rem; margin-bottom: 8px; }
+    .login-box .dragon-icon { font-size: 4rem; animation: floatDragon 2s infinite; }
+
+    @keyframes floatDragon {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-15px); }
+    }
+
+    .input-group { margin: 15px 0; text-align: left; }
+    .input-group label { color: #bba15c; font-weight: 600; font-size: 0.9rem; display: block; margin-bottom: 5px; }
+    .input-group input {
+      width: 100%; padding: 14px 16px; border-radius: 15px;
+      border: 2px solid #5a4a2c; background: #0d0d1a; color: #f0d78c;
+      font-size: 1rem; font-weight: 600; outline: none;
+    }
+    .input-group input:focus { border-color: #e5b83c; }
+
+    .btn-login {
+      width: 100%; padding: 15px; border-radius: 20px; border: none;
+      background: linear-gradient(180deg, #e5b83c, #b8860b);
+      color: #1a1a2e; font-weight: 800; font-size: 1.2rem; cursor: pointer;
+      margin-top: 10px; letter-spacing: 1px; box-shadow: 0 6px 0 #8b6914;
+    }
+    .btn-login:active { transform: translateY(3px); box-shadow: 0 3px 0 #8b6914; }
+    .btn-login:disabled { background: #666; color: #999; cursor: not-allowed; box-shadow: 0 6px 0 #444; }
+
+    .login-error { color: #e74c3c; font-size: 0.85rem; margin-top: 8px; min-height: 20px; }
+    .login-info { color: #f39c12; font-size: 0.85rem; margin-top: 8px; min-height: 20px; }
+    .register-link { color: #d4a0ff; cursor: pointer; font-size: 0.9rem; margin-top: 12px; display: block; }
+    .register-link:hover { text-decoration: underline; }
+
+    /* PENDING APPROVAL POPUP */
+    .pending-popup {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.95); z-index: 998;
+      display: none; justify-content: center; align-items: center;
+    }
+    .pending-popup.active { display: flex; }
+    .pending-box {
+      background: rgba(20,15,25,0.95); border: 3px solid #f39c12;
+      border-radius: 30px; padding: 30px; max-width: 400px; width: 90%;
+      text-align: center; color: #f0d78c;
+    }
+    .pending-box .pending-icon { font-size: 5rem; animation: pulse 1.5s infinite; }
+    @keyframes pulse {
+      0%,100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.1); opacity: 0.7; }
+    }
+    .pending-box h3 { color: #f39c12; margin: 10px 0; }
+    .pending-box .btn-close-pending {
+      background: #f39c12; color: #000; border: none;
+      padding: 10px 25px; border-radius: 20px; font-weight: 800;
+      cursor: pointer; margin-top: 15px;
+    }
+
+    .game-wrapper {
+      position: relative; z-index: 10; max-width: 480px; width: 100%;
+      background: rgba(14,16,10,0.9); backdrop-filter: blur(24px);
+      border: 2px solid #5a4a2c; border-radius: 50px; padding: 22px 18px 28px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.85), inset 0 2px 12px rgba(220,180,60,0.35);
+      display: flex; flex-direction: column; align-items: center;
+    }
+
+    .title-section { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .title-section h1 {
+      font-size: 1.8rem; font-weight: 800;
+      background: linear-gradient(180deg, #f7e077, #c9910c);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; letter-spacing: 2px;
+    }
+    .dragon-logo { font-size: 2.5rem; filter: drop-shadow(0 0 14px #ff7700); }
+
+    .user-info { color: #bba15c; font-size: 0.8rem; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .btn-logout { background: #4d1a1a; color: #fc7c7c; border: 1px solid #b34a4a; padding: 4px 12px; border-radius: 15px; cursor: pointer; font-size: 0.7rem; }
+
+    .stj-countdown-display {
+      color: #d4a0ff; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px;
+      text-align: center; background: #1a0a2e; padding: 6px 16px;
+      border-radius: 20px; border: 1px solid #9b59b6;
+    }
+
+    .coin-chip {
+      background: #1a1508; border-radius: 100px; padding: 8px 26px;
+      display: flex; align-items: center; gap: 14px; border: 3px solid #e5b83c;
+      background: radial-gradient(circle at 30% 30%, #4a4023, #1f1806);
+      box-shadow: 0 8px 0 #3d310f, inset 0 0 18px #000; margin-bottom: 15px;
+    }
+    .chip-icon { font-size: 2.4rem; filter: drop-shadow(0 0 10px #ffbb2e); }
+    #koinAmount { font-size: 2.4rem; font-weight: 800; color: #fad974; text-shadow: 0 0 14px #d08c0a; min-width: 80px; text-align: center; }
+
+    .stj-badge {
+      background: #1a0a2e; border: 2px solid #9b59b6; border-radius: 30px;
+      padding: 6px 18px; color: #d4a0ff; font-weight: 700; font-size: 0.9rem;
+      margin-bottom: 12px; animation: glowStj 1s infinite alternate;
+      display: none; align-items: center; gap: 8px;
+    }
+    .stj-badge.active { display: flex; }
+    @keyframes glowStj {
+      0% { box-shadow: 0 0 10px #9b59b6; }
+      100% { box-shadow: 0 0 25px #c084fc, 0 0 40px #7c3aed; }
+    }
+
+    .slot-panel {
+      background: #16140c; border: 4px solid #6e572a; border-radius: 70px;
+      padding: 18px 18px; display: flex; justify-content: center; align-items: center;
+      gap: 18px; background: radial-gradient(ellipse at 50% 0%, #332b18, #0c0b04);
+      box-shadow: inset 0 -6px 0 #4d3b1a, 0 16px 28px black;
+      margin-bottom: 20px; flex-wrap: wrap;
+    }
+
+    .reel {
+      background: #1a1a1a; width: 80px; height: 95px; border-radius: 28px;
+      display: flex; align-items: center; justify-content: center; font-size: 3.2rem;
+      box-shadow: inset 0 -5px 0 #444, 0 8px 16px rgba(0,0,0,0.9);
+      background: radial-gradient(circle at 40% 35%, #2a2a2a, #0d0d0d);
+      color: #555; font-weight: bold;
+    }
+    .reel.revealed {
+      background: #faf3de; color: #000; font-size: 3.8rem;
+      background: radial-gradient(circle at 40% 35%, #fff8e7, #ddc094);
+      box-shadow: inset 0 -5px 0 #bb9b6a, 0 8px 16px rgba(0,0,0,0.9);
+    }
+
+    .spin-button {
+      background: #181818; border: none; border-radius: 100px; padding: 12px 38px;
+      background: radial-gradient(circle at 30% 30%, #3a3a3a, #050505);
+      box-shadow: 0 9px 0 #262626, 0 12px 28px black; cursor: pointer;
+      display: flex; align-items: center; gap: 12px; margin: 6px 0 16px;
+      border: 2px solid #7a682e; color: #ebc47f; font-weight: bold;
+      font-size: 1.7rem; letter-spacing: 3px; position: relative;
+    }
+    .spin-button:active { transform: translateY(4px); box-shadow: 0 4px 0 #1a1a1a, 0 12px 24px black; }
+    .spin-button.diskon-active { border: 2px solid #9b59b6; }
+    .spin-cost {
+      position: absolute; top: -18px; right: -10px; background: #1a1a1a;
+      color: #ebc47f; font-size: 0.7rem; padding: 3px 10px; border-radius: 15px;
+      border: 1px solid #7a682e; font-weight: 600;
+    }
+    .spin-cost.diskon { background: #2d1a3d; color: #d4a0ff; }
+    .vibrate-active { animation: vibrate 0.12s linear 4; }
+    @keyframes vibrate {
+      0%,100% { transform: translate(0); }
+      25% { transform: translate(-3px,2px); }
+      50% { transform: translate(3px,-2px); }
+      75% { transform: translate(-2px,-2px); }
+    }
+    .dragon-btn-emoji { font-size: 3rem; filter: drop-shadow(0 0 14px #cc5500); }
+
+    .message-box { color: #f3cd81; text-align: center; margin-top: 8px; font-weight: 600; min-height: 26px; font-size: 0.9rem; }
+    .free-spin-indicator { color: #fbbf24; font-weight: bold; text-align: center; margin-top: 2px; }
+    .btn-topup {
+      background: #2d1a3d; color: #d4a0ff; border: 1px solid #9b59b6;
+      padding: 10px 25px; border-radius: 25px; cursor: pointer; font-weight: bold; margin-top: 8px;
+    }
+
+    .topup-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.9); z-index: 1000; display: none;
+      justify-content: center; align-items: center; flex-direction: column; gap: 20px;
+    }
+    .topup-overlay.active { display: flex; }
+    .topup-box {
+      background: #1a1a2e; border: 3px solid #e5b83c; border-radius: 30px;
+      padding: 25px; text-align: center; max-width: 400px; width: 90%;
+    }
+    .topup-title { color: #f0d78c; font-size: 1.5rem; font-weight: 800; margin-bottom: 15px; }
+    .topup-options { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-bottom: 15px; }
+    .topup-btn {
+      background: #1a1508; border: 3px solid #e5b83c; border-radius: 25px;
+      padding: 15px 20px; color: #fad974; font-weight: 800; font-size: 1.1rem;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px;
+      background: radial-gradient(circle at 30% 30%, #4a4023, #1f1806); min-width: 90px;
+    }
+    .topup-btn:active { transform: scale(0.95); }
+    .topup-btn .amount { font-size: 1.4rem; }
+    .topup-status { color: #fbbf24; font-size: 0.9rem; margin-top: 10px; min-height: 24px; }
+    .topup-close { color: #bba15c; background: none; border: 1px solid #5a4a2c; padding: 10px 25px; border-radius: 25px; cursor: pointer; font-weight: bold; margin-top: 5px; }
+
+    .ad-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: #000; z-index: 2000; display: none;
+      justify-content: center; align-items: center; flex-direction: column;
+      color: white; text-align: center;
+    }
+    .ad-overlay.active { display: flex; }
+    .ad-content {
+      background: rgba(20,20,20,0.95); border: 2px solid #fbbf24;
+      border-radius: 25px; padding: 30px; max-width: 400px; width: 90%;
+      display: flex; flex-direction: column; align-items: center; gap: 18px;
+    }
+    .ad-icon-big { font-size: 5rem; animation: pulse 1s infinite; }
+    .ad-title { color: #fbbf24; font-size: 1.4rem; font-weight: 800; }
+    .ad-timer {
+      font-size: 4rem; font-weight: 900; color: #fbbf24;
+      text-shadow: 0 0 20px #fbbf24; animation: countPulse 0.5s infinite;
+    }
+    @keyframes countPulse {
+      0%,100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    .ad-reward {
+      color: #2ecc71; font-size: 1.1rem; font-weight: 700;
+      background: #0d0d1a; padding: 8px 20px; border-radius: 20px;
+      border: 1px solid #2ecc71;
+    }
+    .ad-spinner-bar { width: 100%; height: 6px; background: #333; border-radius: 10px; overflow: hidden; }
+    .ad-spinner-fill {
+      height: 100%; background: linear-gradient(90deg, #fbbf24, #f39c12, #e74c3c);
+      border-radius: 10px; transition: width 0.5s;
+    }
+    .ad-skip-btn {
+      background: #fbbf24; color: #000; border: none;
+      padding: 12px 30px; border-radius: 25px; font-weight: 800;
+      font-size: 1rem; cursor: pointer; margin-top: 5px;
+      box-shadow: 0 4px 0 #b8860b;
+    }
+    .ad-skip-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #b8860b; }
+    .ad-skip-btn:disabled { background: #666; color: #999; cursor: not-allowed; box-shadow: 0 4px 0 #444; }
+
+    /* CHAT */
+    .chat-fab {
+      position: fixed; bottom: 25px; left: 25px;
+      width: 60px; height: 60px; border-radius: 50%;
+      background: linear-gradient(135deg, #9b59b6, #6c3483);
+      border: 2px solid #d4a0ff; color: white; font-size: 1.8rem;
+      cursor: pointer; z-index: 500; display: flex;
+      align-items: center; justify-content: center;
+      box-shadow: 0 6px 20px rgba(155,89,182,0.5);
+    }
+    .chat-fab .badge {
+      position: absolute; top: -5px; right: -5px;
+      background: #e74c3c; color: white; font-size: 0.7rem;
+      width: 22px; height: 22px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: bold;
+    }
+    .chat-fab .badge:empty { display: none; }
+
+    .chat-panel {
+      position: fixed; bottom: 95px; left: 25px;
+      width: 320px; height: 420px; background: rgba(20,15,25,0.98);
+      border: 2px solid #9b59b6; border-radius: 20px;
+      z-index: 500; display: none; flex-direction: column;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+      overflow: hidden;
+    }
+    .chat-panel.open { display: flex; }
+    .chat-header {
+      background: #2d1a3d; padding: 12px 16px;
+      color: #d4a0ff; font-weight: 700; font-size: 1rem;
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #9b59b6;
+    }
+    .chat-close { background: none; border: none; color: #d4a0ff; font-size: 1.3rem; cursor: pointer; }
+    .chat-messages {
+      flex: 1; overflow-y: auto; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .chat-msg {
+      max-width: 85%; padding: 10px 14px; border-radius: 15px;
+      font-size: 0.85rem; word-wrap: break-word;
+    }
+    .chat-msg.player {
+      align-self: flex-end; background: #2d1a3d;
+      color: #e0c0ff; border: 1px solid #9b59b6;
+    }
+    .chat-msg.admin {
+      align-self: flex-start; background: #1a2d1a;
+      color: #b0e0b0; border: 1px solid #2ecc71;
+    }
+    .chat-time { font-size: 0.6rem; color: #888; margin-top: 3px; text-align: right; }
+    .chat-input-area { display: flex; padding: 10px; gap: 8px; border-top: 1px solid #5a4a2c; background: #0d0d1a; }
+    .chat-input-area input {
+      flex: 1; padding: 10px 14px; border-radius: 20px;
+      border: 1px solid #9b59b6; background: #1a0a2e;
+      color: #f0d78c; outline: none; font-size: 0.85rem;
+    }
+    .chat-send-btn {
+      background: #9b59b6; color: white; border: none;
+      padding: 10px 16px; border-radius: 50%; cursor: pointer;
+    }
+
+    /* AKUN DITOLAK POPUP */
+    .rejected-popup {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.95); z-index: 997;
+      display: none; justify-content: center; align-items: center;
+    }
+    .rejected-popup.active { display: flex; }
+    .rejected-box {
+      background: rgba(25,15,15,0.95); border: 3px solid #e74c3c;
+      border-radius: 30px; padding: 30px; max-width: 400px; width: 90%;
+      text-align: center; color: #fc7c7c;
+    }
+    .rejected-box .rejected-icon { font-size: 5rem; }
+    .rejected-box h3 { color: #e74c3c; margin: 10px 0; }
+  </style>
+</head>
+<body>
+
+  <!-- BACKGROUND -->
+  <div class="dragon-bg-container">
+    <div class="dragon-walker">🐉</div><div class="dragon-walker">🐉</div>
+    <div class="dragon-walker">🐉</div><div class="dragon-walker">🐉</div>
+    <div class="dragon-walker">🐉</div><div class="dragon-walker">🐉</div>
+    <div class="dragon-walker">🐉</div><div class="dragon-walker">🐉</div>
+  </div>
+
+  <!-- LOGIN -->
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-box">
+      <div class="dragon-icon">🐉</div>
+      <h2>SPINER FOR MANIA</h2>
+      <p style="color:#bba15c; margin:5px 0 15px;">Login untuk bermain</p>
+      <div class="input-group">
+        <label>📧 Gmail</label>
+        <input type="email" id="emailInput" placeholder="contoh@gmail.com">
+      </div>
+      <div class="input-group">
+        <label>🔒 Password</label>
+        <input type="password" id="passwordInput" placeholder="Minimal 6 karakter">
+      </div>
+      <div class="login-error" id="loginError"></div>
+      <div class="login-info" id="loginInfo"></div>
+      <button class="btn-login" id="btnLogin" onclick="handleLogin()">🐉 MASUK</button>
+      <span class="register-link" onclick="handleRegister()">Belum punya akun? Daftar</span>
+    </div>
+  </div>
+
+  <!-- PENDING POPUP -->
+  <div class="pending-popup" id="pendingPopup">
+    <div class="pending-box">
+      <div class="pending-icon">⏳</div>
+      <h3>Menunggu Persetujuan</h3>
+      <p>Akun Anda sedang menunggu persetujuan Admin.</p>
+      <p style="font-size:0.8rem; color:#bba15c;">Cek berkala atau chat admin untuk info.</p>
+      <button class="btn-close-pending" onclick="checkApprovalStatus()">🔄 CEK STATUS</button>
+      <button class="btn-close-pending" style="background:#666; margin-top:5px;" onclick="cancelPending()">KEMBALI</button>
+    </div>
+  </div>
+
+  <!-- REJECTED POPUP -->
+  <div class="rejected-popup" id="rejectedPopup">
+    <div class="rejected-box">
+      <div class="rejected-icon">🚫</div>
+      <h3>Akun Ditolak</h3>
+      <p>Maaf, pendaftaran akun Anda ditolak oleh Admin.</p>
+      <button class="btn-close-pending" style="background:#e74c3c;" onclick="closeRejected()">TUTUP</button>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div class="game-wrapper" id="gameWrapper">
+    <div class="title-section">
+      <span class="dragon-logo">🐉</span>
+      <h1>SPINER FOR MANIA</h1>
+    </div>
+    <div class="user-info">
+      <span id="userEmailDisplay">player@gmail.com</span>
+      <button class="btn-logout" onclick="logout()">Keluar</button>
+    </div>
+    <div class="stj-countdown-display" id="stjCountdownDisplay">
+      ⚡ STJ berikutnya: <span id="stjCountdown">05:00</span>
+    </div>
+    <div class="stj-badge" id="stjBadge">
+      ⚡STJ AKTIF! <span id="stjTimer">30s</span>
+    </div>
+    <div class="coin-chip">
+      <span class="chip-icon">🪙</span>
+      <span id="koinAmount">3000</span>
+    </div>
+    <div class="slot-panel">
+      <div class="reel" id="reel1">?</div>
+      <div class="reel" id="reel2">?</div>
+      <div class="reel" id="reel3">?</div>
+    </div>
+    <button class="spin-button" id="spinButton" onclick="performSpin()">
+      <span class="dragon-btn-emoji">🐉</span>
+      <span>SCOOTR</span>
+      <span class="spin-cost" id="spinCost">2K</span>
+    </button>
+    <div class="message-box" id="messageBox"></div>
+    <div class="free-spin-indicator" id="freeSpinDisplay"></div>
+    <button class="btn-topup" onclick="openTopupModal()">🪙 TOP UP Koin</button>
+  </div>
+
+  <!-- TOP UP -->
+  <div class="topup-overlay" id="topupOverlay">
+    <div class="topup-box">
+      <div class="topup-title">🪙 Request Top Up</div>
+      <p style="color:#bba15c; margin-bottom:10px;">Wajib tonton iklan dulu:</p>
+      <div class="topup-options">
+        <button class="topup-btn" onclick="startAdThenTopup(5000)">📺<span class="amount">+5K</span></button>
+        <button class="topup-btn" onclick="startAdThenTopup(10000)">📺<span class="amount">+10K</span></button>
+        <button class="topup-btn" onclick="startAdThenTopup(15000)">📺<span class="amount">+15K</span></button>
+      </div>
+      <div class="topup-status" id="topupStatus"></div>
+      <button class="topup-close" onclick="closeTopupModal()">Tutup</button>
+    </div>
+  </div>
+
+  <!-- IKLAN -->
+  <div class="ad-overlay" id="adOverlay">
+    <div class="ad-content">
+      <div class="ad-icon-big">📺</div>
+      <div class="ad-title">Iklan Sedang Tayang...</div>
+      <div class="ad-spinner-bar"><div class="ad-spinner-fill" id="adSpinnerFill" style="width:100%;"></div></div>
+      <div class="ad-timer" id="adTimer">5</div>
+      <div class="ad-reward" id="adReward">🎁 Hadiah: +5.000 Koin</div>
+      <button class="ad-skip-btn" id="adSkipBtn" onclick="skipAd()" disabled>⏳ Tunggu...</button>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="chat-fab" id="chatFab" onclick="toggleChat()">
+    💬
+    <span class="badge" id="chatBadge"></span>
+  </div>
+  <div class="chat-panel" id="chatPanel">
+    <div class="chat-header">
+      <span>💬 Chat Admin</span>
+      <button class="chat-close" onclick="toggleChat()">✕</button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-msg admin">👋 Halo! Silakan chat jika ada masalah.</div>
+    </div>
+    <div class="chat-input-area">
+      <input type="text" id="chatInput" placeholder="Ketik pesan..." onkeypress="if(event.key==='Enter')sendChat()">
+      <button class="chat-send-btn" onclick="sendChat()">📤</button>
+    </div>
+  </div>
+
+  <script>
+    // ==================== DATABASE ====================
+    const DB_KEY = 'spiner_simple_db';
+
+    function getDB() {
+      return JSON.parse(localStorage.getItem(DB_KEY) || '{"users":{},"topup_requests":[],"chats":{},"settings":{"durasiMenang":25,"durasiKalah":60,"stjCooldown":300},"pending_registrations":[]}');
+    }
+
+    function saveDB(db) {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+    }
+
+    function getCurrentUser() {
+      return JSON.parse(localStorage.getItem('spiner_current_user') || 'null');
+    }
+
+    function saveCurrentUser(user) {
+      localStorage.setItem('spiner_current_user', JSON.stringify(user));
+    }
+
+    // ==================== GAME STATE ====================
+    const ANIMAL_SYMBOLS = [
+      "🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐻‍❄️","🐨","🐯","🦁","🐮","🐷","🐽","🐸","🐵",
+      "🙈","🙉","🙊","🐒","🐔","🐧","🐦","🐤","🐣","🐥","🦆","🦅","🦉","🦇","🐺","🐗","🐴","🦄",
+      "🐝","🪱","🐛","🦋","🐌","🐚","🦟","🐞","🐜","🪲","🦗","🕷","🐢","🐍","🦎","🦖","🦕","🦂",
+      "🦀","🦑","🐙","🦞","🦐","🐠","🐟","🐡","🐬","🦈","🐳","🐋","🦭","🐊","🐆","🐅","🦓","🦬",
+      "🐃","🐂","🐄","🦌","🦛","🐪","🐫","🦒","🦘","🦣","🐘","🦏","🦍","🦧","🐎","🐖","🦙","🐐",
+      "🐏","🐑","🐕","🐩","🦮","🐕‍🦺","🐈","🐈‍⬛","🪶","🐓","🦃","🦤","🦚","🦜","🦢","🦩","🕊",
+      "🐇","🐁","🦨","🦝","🦦","🦥","🦡","🦫","🐀","🐿","🦔","🐾"
+    ];
+
+    const SPECIAL_TRIPLE_SYMBOLS = ANIMAL_SYMBOLS.slice(0, 12);
+    const TRIPLE_MAP = {};
+    const tripleValues = [25000,15000,10000,5000,3000,-1000,-2000,-5000,-6000,-50,-100,300];
+    SPECIAL_TRIPLE_SYMBOLS.forEach((s,i) => TRIPLE_MAP[s] = tripleValues[i]||0);
+    TRIPLE_MAP["🍅"] = "FREE_SPIN_3";
+    TRIPLE_MAP["STJ"] = "STJ_DISKON";
+
+    const SYMBOL_BASE_VALUE = {};
+    for(let [s,v] of Object.entries(TRIPLE_MAP)) SYMBOL_BASE_VALUE[s] = typeof v==='number' ? v/3 : 0;
+    ANIMAL_SYMBOLS.forEach(s => { if(!(s in SYMBOL_BASE_VALUE)) SYMBOL_BASE_VALUE[s]=0; });
+
+    const POSITIVE = SPECIAL_TRIPLE_SYMBOLS.filter(s => TRIPLE_MAP[s] > 0);
+    const NEGATIVE = SPECIAL_TRIPLE_SYMBOLS.filter(s => TRIPLE_MAP[s] < 0);
+    const OTHER = ANIMAL_SYMBOLS.filter(s => !SPECIAL_TRIPLE_SYMBOLS.includes(s) && s!=="🍅");
+
+    let koin = 3000, canSpin = true, freeSpins = 0;
+    let stjActive = false, stjTimer = 0, stjInterval = null;
+    let stjCooldown = 300, stjCooldownInterval = null;
+    let faseMenang = true, faseTimer = 25, faseInterval = null;
+    let MENANG_DUR = 25, KALAH_DUR = 60, STJ_CD = 300;
+    let currentEmail = '';
+    let pendingCheckInterval = null;
+
+    let adCountdown = 5, adInterval = null, pendingTopupAmount = 0;
+
+    function updateUI() {
+      document.getElementById('koinAmount').textContent = koin;
+      document.getElementById('freeSpinDisplay').textContent = freeSpins > 0 ? `🔥 SPIN GRATIS: ${freeSpins}` : '';
+      const costEl = document.getElementById('spinCost');
+      const btn = document.getElementById('spinButton');
+      if(stjActive) { costEl.textContent='1K'; costEl.classList.add('diskon'); btn.classList.add('diskon-active'); }
+      else { costEl.textContent='2K'; costEl.classList.remove('diskon'); btn.classList.remove('diskon-active'); }
+    }
+
+    function updateSTJCD() {
+      const m = Math.floor(stjCooldown/60), s = stjCooldown%60;
+      document.getElementById('stjCountdown').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+
+    function setMsg(t, good=true) {
+      const el = document.getElementById('messageBox');
+      el.textContent = t; el.style.color = good ? '#f3cd81' : '#ff9f8a';
+    }
+
+    function setReels(s1,s2,s3, rev=true) {
+      [1,2,3].forEach((n,i) => {
+        const el = document.getElementById('reel'+n);
+        el.textContent = rev ? [s1,s2,s3][i] : '?';
+        rev ? el.classList.add('revealed') : el.classList.remove('revealed');
+      });
+    }
+
+    function vibrate() {
+      const btn = document.getElementById('spinButton');
+      btn.classList.remove('vibrate-active'); void btn.offsetWidth;
+      btn.classList.add('vibrate-active');
+      setTimeout(() => btn.classList.remove('vibrate-active'), 500);
+      if(navigator.vibrate) navigator.vibrate([25,40,25,40,25]);
+    }
+
+    function calcResult(s1,s2,s3) {
+      if(s1===s2 && s2===s3) {
+        const v = TRIPLE_MAP[s1];
+        return v !== undefined ? {type:'triple', symbol:s1, value:v} : {type:'triple', symbol:s1, value:0};
+      }
+      if([s1,s2,s3].includes('STJ')) return {type:'stj_mixed', symbols:[s1,s2,s3]};
+      let t = 0; [s1,s2,s3].forEach(s => t += SYMBOL_BASE_VALUE[s]||0);
+      return {type:'mixed', symbols:[s1,s2,s3], amount:Math.round(t)};
+    }
+
+    function activateSTJ() {
+      if(stjInterval) clearInterval(stjInterval);
+      stjActive=true; stjTimer=30;
+      document.getElementById('stjBadge').classList.add('active');
+      document.getElementById('stjTimer').textContent='30s';
+      updateUI(); setMsg('⚡ STJ AKTIF! Spin 1K selama 30 detik!');
+      stjInterval=setInterval(()=>{
+        stjTimer--; document.getElementById('stjTimer').textContent=stjTimer+'s';
+        if(stjTimer<=0) deactivateSTJ();
+      },1000);
+      startSTJCD();
+    }
+
+    function deactivateSTJ() {
+      stjActive=false; stjTimer=0;
+      document.getElementById('stjBadge').classList.remove('active');
+      if(stjInterval) clearInterval(stjInterval); stjInterval=null;
+      updateUI();
+    }
+
+    function getSymbol() {
+      const stjAvail = stjCooldown <= 0;
+      const r = Math.random();
+      if(faseMenang) {
+        if(r<0.70) return POSITIVE[Math.floor(Math.random()*POSITIVE.length)];
+        if(r<0.85) return OTHER[Math.floor(Math.random()*OTHER.length)];
+        if(stjAvail && r<0.95) return 'STJ';
+        if(!stjAvail) return OTHER[Math.floor(Math.random()*OTHER.length)];
+        return '🍅';
+      } else {
+        if(r<0.65) return NEGATIVE[Math.floor(Math.random()*NEGATIVE.length)];
+        if(r<0.85) return OTHER[Math.floor(Math.random()*OTHER.length)];
+        if(stjAvail && r<0.92) return 'STJ';
+        if(!stjAvail) return OTHER[Math.floor(Math.random()*OTHER.length)];
+        return '🍅';
+      }
+    }
+
+    function getCost() { return freeSpins>0 ? 0 : stjActive ? 1000 : 2000; }
+
+    function saveKoin() {
+      const db = getDB();
+      if(db.users[currentEmail]) { db.users[currentEmail].koin = koin; saveDB(db); }
+    }
+
+    function performSpin() {
+      if(!canSpin) return;
+      vibrate();
+      const cost = getCost();
+      if(freeSpins>0) { freeSpins--; }
+      else {
+        if(koin < cost) { setMsg('🐉 Koin tidak cukup! TOP UP.', false); openTopupModal(); return; }
+        koin -= cost;
+      }
+      updateUI(); saveKoin();
+      canSpin=false; document.getElementById('spinButton').disabled=true;
+      setReels('?','?','?',false);
+      const s1=getSymbol(), s2=getSymbol(), s3=getSymbol();
+      setTimeout(()=>{
+        setReels(s1,s2,s3,true);
+        const res = calcResult(s1,s2,s3);
+        if(res.type==='triple') {
+          const v = res.value;
+          if(typeof v==='number') { koin+=v; if(koin<0) koin=0; setMsg(v>=0?`🔥 TRIPLE ${res.symbol}! +${v.toLocaleString()}`:`💀 TRIPLE ${res.symbol}! ${v.toLocaleString()}`,v>=0); }
+          else if(v==='FREE_SPIN_3') { freeSpins+=3; setMsg('🍅 TRIPLE TOMAT! 3x GRATIS 🎉'); }
+          else if(v==='STJ_DISKON') { setMsg('⚡ TRIPLE STJ! Diskon 1K!'); activateSTJ(); }
+        } else if(res.type==='stj_mixed') { setMsg('⚡ Dapat STJ! Diskon 1K!'); activateSTJ(); }
+        else {
+          koin+=res.amount; if(koin<0) koin=0;
+          const str = res.symbols.join('');
+          if(res.amount>0) setMsg(`✨ ${str} → +${res.amount}`);
+          else if(res.amount<0) setMsg(`📉 ${str} → ${res.amount}`,false);
+          else setMsg(`➖ ${str} → 0`);
+        }
+        updateUI(); saveKoin();
+        if(koin<2000 && freeSpins===0) setTimeout(openTopupModal,1500);
+        canSpin=true; document.getElementById('spinButton').disabled=false;
+      },600);
+    }
+
+    function startSTJCD() {
+      if(stjCooldownInterval) clearInterval(stjCooldownInterval);
+      stjCooldown = STJ_CD; updateSTJCD();
+      stjCooldownInterval = setInterval(()=>{ if(stjCooldown>0){ stjCooldown--; updateSTJCD(); } },1000);
+    }
+
+    function startFase() {
+      if(faseInterval) clearInterval(faseInterval);
+      faseInterval = setInterval(()=>{
+        const db = getDB();
+        MENANG_DUR = db.settings.durasiMenang||25;
+        KALAH_DUR = db.settings.durasiKalah||60;
+        STJ_CD = db.settings.stjCooldown||300;
+        if(db.settings.forceFase==='menang') { faseMenang=true; faseTimer=MENANG_DUR; }
+        else if(db.settings.forceFase==='kalah') { faseMenang=false; faseTimer=KALAH_DUR; }
+        if(faseTimer>0) { faseTimer--; if(faseTimer<=0) { faseMenang=!faseMenang; faseTimer=faseMenang?MENANG_DUR:KALAH_DUR; } }
+      },1000);
+    }
+
+    // ==================== LOGIN & REGISTER ====================
+    function handleLogin() {
+      const email = document.getElementById('emailInput').value.trim().toLowerCase();
+      const pw = document.getElementById('passwordInput').value.trim();
+      const err = document.getElementById('loginError');
+      const info = document.getElementById('loginInfo');
+      err.textContent = ''; info.textContent = '';
+
+      if(!email||!pw) { err.textContent='⚠️ Isi email & password!'; return; }
+      if(!email.includes('@gmail.com')) { err.textContent='⚠️ Harus Gmail!'; return; }
+
+      const db = getDB();
+      if(!db.users[email]) { err.textContent='⚠️ Akun tidak ditemukan! Daftar dulu.'; return; }
+      if(db.users[email].status === 'pending') {
+        info.textContent = '⏳ Akun masih menunggu persetujuan Admin.';
+        document.getElementById('pendingPopup').classList.add('active');
+        startPendingCheck(email);
+        return;
+      }
+      if(db.users[email].status === 'rejected') {
+        document.getElementById('rejectedPopup').classList.add('active');
+        return;
+      }
+      if(db.users[email].password !== pw) { err.textContent='⚠️ Password salah!'; return; }
+
+      loginSuccess(email, db);
+    }
+
+    function handleRegister() {
+      const email = document.getElementById('emailInput').value.trim().toLowerCase();
+      const pw = document.getElementById('passwordInput').value.trim();
+      const err = document.getElementById('loginError');
+      const info = document.getElementById('loginInfo');
+      err.textContent = ''; info.textContent = '';
+
+      if(!email||!pw) { err.textContent='⚠️ Isi email & password!'; return; }
+      if(!email.includes('@gmail.com')) { err.textContent='⚠️ Harus Gmail!'; return; }
+      if(pw.length<6) { err.textContent='⚠️ Password min 6 karakter!'; return; }
+
+      const db = getDB();
+      if(db.users[email]) {
+        if(db.users[email].status === 'pending') {
+          info.textContent = '⏳ Akun sudah terdaftar, menunggu persetujuan.';
+          document.getElementById('pendingPopup').classList.add('active');
+          startPendingCheck(email);
+          return;
+        }
+        err.textContent='⚠️ Email sudah terdaftar! Login saja.';
+        return;
+      }
+
+      // Registrasi pending
+      db.users[email] = {password:pw, koin:3000, createdAt:Date.now(), status:'pending'};
+      if(!db.pending_registrations) db.pending_registrations = [];
+      db.pending_registrations.push({
+        email: email,
+        timestamp: Date.now(),
+        status: 'pending'
+      });
+      saveDB(db);
+
+      document.getElementById('btnLogin').disabled = true;
+      document.getElementById('loginInfo').textContent = '✅ Pendaftaran berhasil! Menunggu persetujuan Admin.';
+      document.getElementById('pendingPopup').classList.add('active');
+      startPendingCheck(email);
+    }
+
+    function startPendingCheck(email) {
+      if(pendingCheckInterval) clearInterval(pendingCheckInterval);
+      pendingCheckInterval = setInterval(() => {
+        const db = getDB();
+        const user = db.users[email];
+        if(user && user.status === 'approved') {
+          clearInterval(pendingCheckInterval);
+          document.getElementById('pendingPopup').classList.remove('active');
+          loginSuccess(email, db);
+        } else if(user && user.status === 'rejected') {
+          clearInterval(pendingCheckInterval);
+          document.getElementById('pendingPopup').classList.remove('active');
+          document.getElementById('rejectedPopup').classList.add('active');
+        }
+      }, 3000);
+    }
+
+    function checkApprovalStatus() {
+      const email = document.getElementById('emailInput').value.trim().toLowerCase();
+      const db = getDB();
+      const user = db.users[email];
+      if(user && user.status === 'approved') {
+        document.getElementById('pendingPopup').classList.remove('active');
+        if(pendingCheckInterval) clearInterval(pendingCheckInterval);
+        loginSuccess(email, db);
+      } else if(user && user.status === 'rejected') {
+        document.getElementById('pendingPopup').classList.remove('active');
+        document.getElementById('rejectedPopup').classList.add('active');
+      } else {
+        alert('⏳ Masih menunggu persetujuan Admin. Silakan cek lagi nanti.');
+      }
+    }
+
+    function cancelPending() {
+      document.getElementById('pendingPopup').classList.remove('active');
+      if(pendingCheckInterval) clearInterval(pendingCheckInterval);
+      document.getElementById('btnLogin').disabled = false;
+      document.getElementById('loginInfo').textContent = '';
+    }
+
+    function closeRejected() {
+      document.getElementById('rejectedPopup').classList.remove('active');
+      document.getElementById('loginError').textContent = '⚠️ Akun Anda telah ditolak.';
+      document.getElementById('btnLogin').disabled = false;
+    }
+
+    function loginSuccess(email, db) {
+      currentEmail = email;
+      koin = db.users[email].koin || 3000;
+      saveCurrentUser({email,koin});
+      document.getElementById('loginOverlay').classList.add('hidden');
+      document.getElementById('userEmailDisplay').textContent = email;
+      updateUI(); updateSTJCD(); setReels('?','?','?',false);
+      setMsg('🐉 Selamat datang! Tekan SCOOTR.');
+      startFase(); startSTJCD();
+      loadChats();
+      document.getElementById('btnLogin').disabled = false;
+    }
+
+    function logout() {
+      if(faseInterval) clearInterval(faseInterval);
+      if(stjCooldownInterval) clearInterval(stjCooldownInterval);
+      if(stjInterval) clearInterval(stjInterval);
+      if(pendingCheckInterval) clearInterval(pendingCheckInterval);
+      localStorage.removeItem('spiner_current_user');
+      document.getElementById('loginOverlay').classList.remove('hidden');
+      document.getElementById('emailInput').value='';
+      document.getElementById('passwordInput').value='';
+      document.getElementById('loginError').textContent='';
+      document.getElementById('loginInfo').textContent='';
+      document.getElementById('btnLogin').disabled = false;
+      currentEmail='';
+      document.getElementById('chatPanel').classList.remove('open');
+    }
+
+    // ==================== TOP UP ====================
+    function openTopupModal() { document.getElementById('topupOverlay').classList.add('active'); }
+    function closeTopupModal() { document.getElementById('topupOverlay').classList.remove('active'); }
+
+    function startAdThenTopup(amount) {
+      closeTopupModal();
+      pendingTopupAmount = amount;
+      adCountdown = 5;
+      document.getElementById('adOverlay').classList.add('active');
+      document.getElementById('adTimer').textContent = adCountdown;
+      document.getElementById('adSpinnerFill').style.width = '100%';
+      document.getElementById('adReward').textContent = `🎁 Hadiah: +${amount.toLocaleString()} Koin`;
+      const skipBtn = document.getElementById('adSkipBtn');
+      skipBtn.textContent = '⏳ Tunggu...';
+      skipBtn.disabled = true;
+      if(adInterval) clearInterval(adInterval);
+      adInterval = setInterval(() => {
+        adCountdown--;
+        document.getElementById('adTimer').textContent = adCountdown;
+        document.getElementById('adSpinnerFill').style.width = (adCountdown / 5 * 100) + '%';
+        if(adCountdown <= 0) { clearInterval(adInterval); adInterval = null; skipBtn.textContent = '✅ LANJUTKAN'; skipBtn.disabled = false; finishAd(); }
+        else if(adCountdown <= 2) { skipBtn.textContent = '⏭️ LEWATI'; skipBtn.disabled = false; }
+      }, 1000);
+    }
+
+    function skipAd() { if(adInterval) clearInterval(adInterval); adInterval = null; finishAd(); }
+
+    function finishAd() {
+      document.getElementById('adOverlay').classList.remove('active');
+      const db = getDB();
+      db.topup_requests.push({ email: currentEmail, amount: pendingTopupAmount, status: 'pending', timestamp: Date.now() });
+      saveDB(db);
+      openTopupModal();
+      document.getElementById('topupStatus').textContent = `✅ Request ${pendingTopupAmount.toLocaleString()} koin terkirim!`;
+      document.getElementById('topupStatus').style.color = '#2ecc71';
+      pendingTopupAmount = 0;
+    }
+
+    // ==================== CHAT ====================
+    function toggleChat() {
+      const panel = document.getElementById('chatPanel');
+      panel.classList.toggle('open');
+      if(panel.classList.contains('open')) { loadChats(); document.getElementById('chatBadge').textContent = ''; }
+    }
+
+    function loadChats() {
+      if(!currentEmail) return;
+      const db = getDB();
+      const chats = db.chats[currentEmail] || [];
+      const container = document.getElementById('chatMessages');
+      container.innerHTML = '<div class="chat-msg admin">👋 Halo! Chat jika ada masalah.</div>';
+      chats.forEach(c => {
+        const div = document.createElement('div');
+        div.className = `chat-msg ${c.from}`;
+        div.innerHTML = `${c.text}<div class="chat-time">${new Date(c.time).toLocaleTimeString('id-ID')}</div>`;
+        container.appendChild(div);
+      });
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function sendChat() {
+      if(!currentEmail) return;
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if(!text) return;
+      const db = getDB();
+      if(!db.chats[currentEmail]) db.chats[currentEmail] = [];
+      db.chats[currentEmail].push({ from: 'player', text: text, time: Date.now() });
+      saveDB(db);
+      input.value = '';
+      loadChats();
+      setTimeout(() => {
+        const db2 = getDB();
+        if(!db2.chats[currentEmail]) db2.chats[currentEmail] = [];
+        db2.chats[currentEmail].push({ from: 'admin', text: '✅ Pesan diterima. Admin akan merespon secepatnya.', time: Date.now() });
+        saveDB(db2);
+        if(document.getElementById('chatPanel').classList.contains('open')) loadChats();
+        else document.getElementById('chatBadge').textContent = '🔴';
+      }, 2000);
+    }
+
+    // Cek topup pending > 5 menit
+    setInterval(() => {
+      if(!currentEmail) return;
+      const db = getDB();
+      const pendingOld = db.topup_requests.find(r => r.email===currentEmail && r.status==='pending' && (Date.now()-r.timestamp)>300000);
+      if(pendingOld) document.getElementById('chatBadge').textContent = '🔴';
+    }, 10000);
+
+    // Cek topup approval
+    setInterval(() => {
+      if(!currentEmail) return;
+      const db = getDB();
+      const approved = db.topup_requests.find(r => r.email===currentEmail && r.status==='approved');
+      if(approved) {
+        koin += approved.amount;
+        updateUI(); saveKoin();
+        if(!db.chats[currentEmail]) db.chats[currentEmail] = [];
+        db.chats[currentEmail].push({ from: 'admin', text: `✅ Top up ${approved.amount.toLocaleString()} koin DISETUJUI! 🎉`, time: Date.now() });
+        db.topup_requests = db.topup_requests.filter(r => !(r.email===currentEmail && r.status==='approved'));
+        saveDB(db);
+        setMsg(`🎉 Top up ${approved.amount.toLocaleString()} koin DISETUJUI!`);
+        document.getElementById('chatBadge').textContent = '🔴';
+      }
+
+      // Cek apakah akun dihapus admin
+      const user = db.users[currentEmail];
+      if(user && user.status === 'deleted') {
+        alert('🚫 Akun Anda telah dihapus oleh Admin.');
+        logout();
+      }
+    }, 3000);
+
+    // ==================== INIT ====================
+    const saved = getCurrentUser();
+    if(saved && saved.email) {
+      currentEmail = saved.email;
+      const db = getDB();
+      const user = db.users[currentEmail];
+      if(user && user.status === 'approved') {
+        koin = user.koin || 3000;
+        document.getElementById('loginOverlay').classList.add('hidden');
+        document.getElementById('userEmailDisplay').textContent = currentEmail;
+        updateUI(); updateSTJCD(); setReels('?','?','?',false);
+        setMsg('🐉 Welcome back!');
+        startFase(); startSTJCD(); loadChats();
+      }
+    }
+
+    updateUI(); updateSTJCD();
+  </script>
+</body>
+</html>
